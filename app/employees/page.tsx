@@ -17,6 +17,7 @@ interface Employee {
     email: string;
     salary: number;
     departmentId: number;
+    joiningDate: string;
 }
 
 interface Department {
@@ -29,7 +30,7 @@ export default function EmployeesPage() {
     const [departments, setDepartments] = useState<Department[]>([]);
     const [openForm, setOpenForm] = useState(false);
     const [editing, setEditing] = useState<Employee | null>(null);
-    const [formData, setFormData] = useState({name: "", email: "", salary: 0, departmentId: 0});
+    const [formData, setFormData] = useState({name: "", email: "", salary: 0, departmentId: 0, joiningDate: ""});
     const [confirmDelete, setConfirmDelete] = useState<{ open: boolean; id?: number }>({open: false});
     const {notify} = useNotify();
     const [saving, setSaving] = useState(false);
@@ -51,6 +52,11 @@ export default function EmployeesPage() {
 
     const handleSave = async () => {
         try {
+            if (editing) {
+                await axiosClient.put(`/employees/${editing.id}`, formData);
+            } else {
+                await axiosClient.post("/employees", formData);
+            }
             setSaving(true);
             setOpenForm(false);
             setEditing(null);
@@ -111,7 +117,8 @@ export default function EmployeesPage() {
                                             name: emp.name,
                                             email: emp.email,
                                             salary: emp.salary,
-                                            departmentId: emp.departmentId
+                                            departmentId: emp.departmentId,
+                                            joiningDate: emp.joiningDate ? emp.joiningDate.split('T')[0] : ""
                                         });
                                         setOpenForm(true);
                                     }}>Edit</Button>
@@ -151,6 +158,15 @@ export default function EmployeesPage() {
                         value={formData.salary}
                         onChange={(e) => setFormData({...formData, salary: Number(e.target.value)})}
                         sx={{marginBottom: 2}}
+                    />
+                    <TextField
+                        fullWidth
+                        label="Joining Date"
+                        type="date"
+                        value={formData.joiningDate}
+                        onChange={(e) => setFormData({...formData, joiningDate: e.target.value})}
+                        InputLabelProps={{ shrink: true }}
+                        sx={{ marginBottom: 2 }}
                     />
                     <FormControl fullWidth>
                         <InputLabel>Department</InputLabel>

@@ -37,6 +37,11 @@ export default function DepartmentsPage() {
 
     const handleSave = async () => {
         try {
+            if (editing) {
+                await axiosClient.put(`/departments/${editing.id}`, formData);
+            } else {
+                await axiosClient.post("/departments", formData);
+            }
             setOpenForm(false);
             setEditing(null);
             setFormData({ name: "", code: "" });
