@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import axiosClient from "@/lib/axiosClient";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import axios from "axios";
 
 interface Department {
     id: number;
@@ -36,6 +37,7 @@ export default function DepartmentsPage() {
     }, []);
 
     const handleSave = async () => {
+        setSaving(true);
         try {
             if (editing) {
                 await axiosClient.put(`/departments/${editing.id}`, formData);
@@ -47,8 +49,14 @@ export default function DepartmentsPage() {
             setFormData({ name: "", code: "" });
             await fetchDepartments();
             notify(editing ? "Department updated" : "Department created", "success");
-        } catch (e:any) {
-            notify(e.response?.data?.message || "Failed to save Department", "error");
+        } catch (e:unknown) {
+            if (axios.isAxiosError(e)) {
+                // Now TS knows 'e' has response and data
+                notify(e.response?.data?.message || "Failed to save Department", "error");
+            } else {
+                // Fallback for unknown error shape
+                notify("Failed to save Department", "error");
+            }
         } finally {
             setSaving(false);
         }
@@ -61,8 +69,14 @@ export default function DepartmentsPage() {
             notify("Department deleted", "success");
             setConfirmDelete({ open: false });
             await fetchDepartments();
-        } catch (err: any) {
-            notify(err.response?.data?.message || "Failed to delete department", "error");
+        } catch (e: unknown) {
+            if (axios.isAxiosError(e)) {
+                // Now TS knows 'e' has response and data
+                notify(e.response?.data?.message || "Failed to delete department", "error");
+            } else {
+                // Fallback for unknown error shape
+                notify("Failed to delete department", "error");
+            }
         }
     };
 

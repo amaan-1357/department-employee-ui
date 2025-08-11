@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import axiosClient from "@/lib/axiosClient";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import axios from "axios";
 
 interface Employee {
     id: number;
@@ -34,6 +35,21 @@ export default function EmployeesPage() {
     const [confirmDelete, setConfirmDelete] = useState<{ open: boolean; id?: number }>({open: false});
     const {notify} = useNotify();
     const [saving, setSaving] = useState(false);
+    const todayDate = new Date().toISOString().split("T")[0];
+
+// ... then inside DialogContent:
+
+    <TextField
+        fullWidth
+        label="Joining Date"
+        type="date"
+        value={formData.joiningDate}
+        onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
+        InputLabelProps={{ shrink: true }}
+        inputProps={{ max: todayDate }}   // <-- limit max date to today
+        sx={{ marginBottom: 2 }}
+    />
+
 
     const fetchEmployees = async () => {
         const res = await axiosClient.get("/employees");
@@ -51,20 +67,30 @@ export default function EmployeesPage() {
     }, []);
 
     const handleSave = async () => {
+        setSaving(true);  // start saving indicator immediately
+
+        console.log("Saving employee with data:", JSON.stringify(formData, null, 2));
         try {
             if (editing) {
+                console.log(`Updating employee with ID ${editing.id}`);
                 await axiosClient.put(`/employees/${editing.id}`, formData);
             } else {
+                console.log("Creating new employee");
                 await axiosClient.post("/employees", formData);
             }
-            setSaving(true);
             setOpenForm(false);
             setEditing(null);
-            setFormData({name: "", email: "", salary: 0, departmentId: 0});
+            setFormData({name: "", email: "", salary: 0, departmentId: 0, joiningDate: ""});
             await fetchEmployees();
             notify(editing ? "Employee updated" : "Employee created", "success");
-        } catch (e: any) {
-            notify(e.response?.data?.message || "Failed to save employee", "error");
+        } catch (e: unknown) {
+            if (axios.isAxiosError(e)) {
+                console.error("Backend error response:", e.response?.data);
+                notify(e.response?.data?.message || "Failed to save employee", "error");
+            } else {
+                console.error("Unknown error:", e);
+                notify("Failed to save employee", "error");
+            }
         } finally {
             setSaving(false);
         }
@@ -78,9 +104,14 @@ export default function EmployeesPage() {
             notify("Employee deleted", "success");
             setConfirmDelete({open: false});
             await fetchEmployees();
-        } catch (err: any) {
-            notify(err.response?.data?.message || "Failed to delete Employee", "error");
-
+        } catch (e: unknown) {
+            if (axios.isAxiosError(e)) {
+                // Now TS knows 'e' has response and data
+                notify(e.response?.data?.message || "Failed to delete Employee", "error");
+            } else {
+                // Fallback for unknown error shape
+                notify("Failed to delete Employee", "error");
+            }
         }
     };
 
@@ -98,6 +129,7 @@ export default function EmployeesPage() {
                             <TableCell>Name</TableCell>
                             <TableCell>Email</TableCell>
                             <TableCell>Salary</TableCell>
+                            <TableCell>JoiningDate</TableCell>
                             <TableCell>Department</TableCell>
                             <TableCell>Actions</TableCell>
                         </TableRow>
@@ -109,6 +141,7 @@ export default function EmployeesPage() {
                                 <TableCell>{emp.name}</TableCell>
                                 <TableCell>{emp.email}</TableCell>
                                 <TableCell>{emp.salary}</TableCell>
+                                <TableCell>{emp.joiningDate}</TableCell>
                                 <TableCell>{departments.find(d => d.id === emp.departmentId)?.name || "N/A"}</TableCell>
                                 <TableCell>
                                     <Button onClick={() => {
@@ -164,8 +197,9 @@ export default function EmployeesPage() {
                         label="Joining Date"
                         type="date"
                         value={formData.joiningDate}
-                        onChange={(e) => setFormData({...formData, joiningDate: e.target.value})}
+                        onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
                         InputLabelProps={{ shrink: true }}
+                        inputProps={{ max: todayDate }}   // <-- limit max date to today
                         sx={{ marginBottom: 2 }}
                     />
                     <FormControl fullWidth>

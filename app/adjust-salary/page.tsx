@@ -8,6 +8,7 @@ import {
     FormControl, InputLabel, Alert, CircularProgress
 } from "@mui/material";
 import axiosClient from "@/lib/axiosClient";
+import axios from "axios";
 
 interface Department {
     id: number;
@@ -42,8 +43,14 @@ export default function SalaryAdjustmentPage() {
                 performanceScore
             });
             notify("Salary adjustment completed successfully.", "success");
-        } catch (err: any) {
-            notify(err.response?.data?.message || "Error adjusting salaries", "error");
+        } catch (e: unknown) {
+            if (axios.isAxiosError(e)) {
+                // Now TS knows 'e' has response and data
+                notify(e.response?.data?.message || "Error adjusting salaries", "error");
+            } else {
+                // Fallback for unknown error shape
+                notify("Error adjusting salaries", "error");
+            }
         } finally {
             setLoading(false);
         }
